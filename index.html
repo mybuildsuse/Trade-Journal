@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trade Journal</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#13130f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Trade Journal">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#13130f; --panel:#1c1b16; --panel2:#232119; --line:#34311f;
+  --text:#ece6d6; --dim:#9b9377; --gold:#c9a24a; --good:#5fa876; --bad:#b4583f;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;min-height:100vh}
+.nums{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+.brand{font-family:'Fraunces',serif}
+
+header{padding:22px 18px 12px;flex-shrink:0}
+header h1{margin:0;font-size:25px;font-weight:600;letter-spacing:-.3px}
+header p{margin:5px 0 0;color:var(--dim);font-size:13px;line-height:1.4}
+
+main{flex:1;padding:6px 16px 104px;max-width:640px;margin:0 auto;width:100%}
+.tab{display:none}.tab.active{display:block;animation:fadein .18s ease}
+@keyframes fadein{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+.row{display:flex;gap:8px;align-items:center}
+input,textarea,select{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:10px 12px;font-size:14px;width:100%;font-family:inherit}
+input:focus,textarea:focus{outline:none;border-color:var(--gold)}
+textarea{min-height:74px;resize:vertical;line-height:1.45}
+
+button.btn{background:var(--gold);color:#1a1810;border:none;border-radius:9px;padding:11px 16px;font-size:14px;font-weight:600;cursor:pointer;transition:transform .08s ease}
+button.btn:active{transform:scale(.96)}
+button.btn.ghost{background:none;border:1px solid var(--line);color:var(--text);font-weight:500}
+button.btn.small{padding:7px 12px;font-size:12.5px}
+button.btn:disabled{opacity:.4;cursor:default}
+
+.keyrow{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);gap:8px}
+.keyrow:last-child{border-bottom:none}
+.model-list{display:flex;flex-wrap:wrap;gap:6px;padding:10px 0 2px}
+.model-chip{background:var(--panel2);border:1px solid var(--line);color:var(--dim);border-radius:20px;padding:6px 12px;font-size:12px;cursor:pointer}
+.model-chip.picked{background:#2a2510;border-color:var(--gold);color:var(--gold)}
+.badge{font-size:11px;padding:2px 8px;border-radius:20px;font-weight:600}
+.badge.active{background:#243a28;color:var(--good)}
+.badge.untested{background:#2d2a1e;color:var(--dim)}
+.badge.failed{background:#3a2420;color:var(--bad)}
+.badge.inactive{background:#2a2820;color:var(--dim)}
+
+.mic-wrap{text-align:center;padding:8px 0 4px}
+.mic{width:86px;height:86px;border-radius:50%;background:var(--gold);border:none;display:flex;align-items:center;justify-content:center;margin:0 auto;cursor:pointer;font-size:32px;box-shadow:0 6px 22px rgba(201,162,74,.28);transition:transform .08s ease}
+.mic:active{transform:scale(.95)}
+.mic.rec{background:var(--bad);box-shadow:0 6px 22px rgba(180,88,63,.3);animation:pulse 1.2s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(180,88,63,.45)}50%{box-shadow:0 0 0 16px rgba(180,88,63,0)}}
+.status{text-align:center;color:var(--dim);font-size:13px;margin-top:12px}
+
+.entry{border-bottom:1px solid var(--line);padding:13px 0}
+.entry:last-child{border-bottom:none}
+.entry-top{display:flex;justify-content:space-between;font-size:14px}
+.entry-top .dir{font-weight:700;letter-spacing:.2px}
+.dir.buy{color:var(--good)}.dir.sell{color:var(--bad)}
+.entry-meta{color:var(--dim);font-size:12px;margin-top:4px}
+.entry-reason{font-size:13.5px;margin-top:7px;line-height:1.5;color:var(--text)}
+.pending{color:var(--gold);font-size:11px}
+
+.stat-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:4px}
+.stat{background:var(--panel2);border-radius:11px;padding:13px 8px;text-align:center}
+.stat b{display:block;font-size:21px}
+.stat span{color:var(--dim);font-size:11px}
+canvas{width:100%;height:160px;margin-top:6px}
+.empty{color:var(--dim);font-size:13px;text-align:center;padding:22px 0}
+
+.toast{position:fixed;bottom:92px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);color:var(--text);padding:10px 18px;border-radius:11px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:40;max-width:85%;text-align:center}
+.toast.show{opacity:1}
+
+label.small{font-size:12px;color:var(--dim);display:block;margin:10px 0 4px}
+.clarify{background:#2d2a1e;border:1px solid #4a452c;border-radius:9px;padding:10px 12px;font-size:12.5px;margin-top:8px;color:var(--gold);line-height:1.4}
+
+.tabbar{
+  position:fixed;bottom:0;left:0;right:0;z-index:30;
+  background:var(--panel);border-top:1px solid var(--line);
+  display:flex;padding-bottom:env(safe-area-inset-bottom,0px);
+}
+.tabbar button{
+  flex:1;background:none;border:none;color:var(--dim);
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+  padding:10px 0 8px;font-size:11px;cursor:pointer;
+}
+.tabbar button .ic{font-size:20px;line-height:1}
+.tabbar button.active{color:var(--gold)}
+</style>
+</head>
+<body>
+
+<header>
+  <h1 class="brand">Trade Journal</h1>
+  <p>Voice-logged forex/gold journal — runs on your own Gemini API key</p>
+</header>
+
+<main>
+
+  <section id="journal" class="tab active">
+    <div class="card mic-wrap">
+      <button class="mic" id="micBtn" title="Hold to record">🎙️</button>
+      <div class="status" id="recStatus">Tap to record a trade note</div>
+    </div>
+
+    <div class="card">
+      <label class="small">Or type/paste a note instead (no mic needed)</label>
+      <textarea id="textNote" placeholder="e.g. Bought gold at 2385, broke above resistance, targeting 2400..."></textarea>
+      <div class="row" style="margin-top:8px;justify-content:flex-end">
+        <button class="btn" id="submitText">Process entry</button>
+      </div>
+    </div>
+
+    <div class="card" id="clarifyCard" style="display:none;border-color:var(--gold)">
+      <div style="font-size:13px;color:var(--gold);margin-bottom:6px">The AI needs more info:</div>
+      <div id="clarifyQ" style="font-size:14px;margin-bottom:8px"></div>
+      <div class="row">
+        <input id="clarifyAnswer" placeholder="Type your answer">
+        <button class="btn small" id="clarifyAnswerBtn">Send</button>
+      </div>
+    </div>
+
+    <div class="card" id="queueCard" style="display:none">
+      <div class="row" style="justify-content:space-between">
+        <b style="font-size:13px">Pending (offline)</b>
+        <span id="queueCount" class="pending nums"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div id="entriesList"><div class="empty">No entries yet. Record your first trade note above.</div></div>
+    </div>
+  </section>
+
+  <section id="keys" class="tab">
+    <div class="card">
+      <label class="small">Provider</label>
+      <select id="newKeyProvider">
+        <option value="gemini">Google Gemini</option>
+        <option value="openrouter">OpenRouter</option>
+        <option value="groq">Groq</option>
+        <option value="mistral">Mistral</option>
+        <option value="together">Together AI</option>
+      </select>
+      <label class="small">API key</label>
+      <div class="row">
+        <input id="newKeyVal" placeholder="Paste your key" type="password">
+        <button class="btn" id="addKeyBtn">Add &amp; list models</button>
+      </div>
+      <p style="color:var(--dim);font-size:12px;margin-top:6px">Adding a key fetches every usable model for that provider and lists them below, each with its own controls. Keys are stored only in this browser's localStorage, sent only to that provider's API.</p>
+    </div>
+    <div class="card">
+      <div id="keysList"><div class="empty">No models added yet — pick a provider above and paste a key.</div></div>
+    </div>
+  </section>
+
+  <section id="dashboard" class="tab">
+    <div class="card">
+      <div class="stat-grid">
+        <div class="stat"><b class="nums" id="statTotal">0</b><span>Trades</span></div>
+        <div class="stat"><b class="nums" id="statWinRate">—</b><span>Win rate</span></div>
+        <div class="stat"><b class="nums" id="statOpen">0</b><span>Open</span></div>
+      </div>
+      <canvas id="chart" width="600" height="160"></canvas>
+    </div>
+    <div class="card">
+      <div id="byPair"></div>
+      <div id="byTime" style="margin-top:10px"></div>
+      <div id="byDay" style="margin-top:10px"></div>
+      <div id="streaks" style="margin-top:10px;color:var(--dim);font-size:12px"></div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <b style="font-size:13px">AI pattern analysis</b>
+        <button class="btn small" id="runAnalysisBtn">Analyze</button>
+      </div>
+      <div id="aiAnalysisOut" style="margin-top:8px"><div class="empty">Tap Analyze to find patterns across your trades.</div></div>
+    </div>
+
+    <div class="card">
+      <b style="font-size:13px">Ask the AI about your trading</b>
+      <div id="chatHistory" style="margin:8px 0"><div class="empty">Ask anything about your logged trades.</div></div>
+      <div class="row">
+        <input id="askInput" placeholder="e.g. which pair do I lose on most at night?">
+        <button class="btn small" id="askBtn">Ask</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<nav class="tabbar">
+  <button data-tab="journal" class="active"><span class="ic">🎙️</span>Journal</button>
+  <button data-tab="keys"><span class="ic">🔑</span>Keys</button>
+  <button data-tab="dashboard"><span class="ic">📊</span>Dashboard</button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const LS = {
+  keys: 'tj_keys', entries: 'tj_entries', queue: 'tj_queue', chat: 'tj_chat'
+};
+const load = k => JSON.parse(localStorage.getItem(k) || '[]');
+const save = (k,v) => localStorage.setItem(k, JSON.stringify(v));
+let keys = load(LS.keys);
+let entries = load(LS.entries);
+let queue = load(LS.queue);
+let chatLog = load(LS.chat);
+
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2600);
+}
+
+// ---------- Tabs ----------
+document.querySelectorAll('nav button').forEach(b=>{
+  b.onclick = () => {
+    document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    $('#'+b.dataset.tab).classList.add('active');
+    if(b.dataset.tab==='dashboard') renderDashboard();
+  };
+});
+
+// ---------- Providers ----------
+function toOpenAIMessages(contents){
+  return contents.map(turn => ({
+    role: turn.role === 'model' ? 'assistant' : 'user',
+    content: (turn.parts||[]).filter(p=>p.text).map(p=>p.text).join('\n\n') || '(no text content)'
+  }));
+}
+function containsAudio(contents){
+  return contents.some(turn => (turn.parts||[]).some(p=>p.inline_data));
+}
+function safeJSONParse(text){
+  const t = text.trim().replace(/^```json\s*/i,'').replace(/^```\s*/,'').replace(/```$/,'').trim();
+  return JSON.parse(t);
+}
+function openAIStyle(base, label, opts={}){
+  return {
+    label, supportsAudio:false,
+    authHeaders:k=>({'Authorization':'Bearer '+k}),
+    listUrl: base+'/models',
+    listParse(data){
+      let list = data.data || data.models || [];
+      if(opts.freeOnly){
+        list = list.filter(m=>{ const p=m.pricing; return !p || (parseFloat(p.prompt||0)===0 && parseFloat(p.completion||0)===0); });
+      }
+      return list.map(m=>m.id).filter(Boolean);
+    },
+    chat(key, model, contents){
+      return {
+        url: base+'/chat/completions',
+        headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+        body: JSON.stringify({model, messages: toOpenAIMessages(contents)})
+      };
+    },
+    parseReply:data=>data.choices?.[0]?.message?.content
+  };
+}
+const PROVIDERS = {
+  gemini: {
+    label:'Google Gemini', supportsAudio:true,
+    authHeaders:k=>({'x-goog-api-key':k}),
+    listUrl:'https://generativelanguage.googleapis.com/v1beta/models',
+    listParse:data=>(data.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace('models/','')),
+    chat(key, model, contents){
+      return {
+        url:`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+        headers:{'Content-Type':'application/json','x-goog-api-key':key},
+        body: JSON.stringify({contents, generationConfig:{responseMimeType:'application/json'}})
+      };
+    },
+    parseReply:data=>data.candidates?.[0]?.content?.parts?.[0]?.text
+  },
+  openrouter: openAIStyle('https://openrouter.ai/api/v1','OpenRouter', {freeOnly:true}),
+  groq: openAIStyle('https://api.groq.com/openai/v1','Groq'),
+  mistral: openAIStyle('https://api.mistral.ai/v1','Mistral'),
+  together: openAIStyle('https://api.together.xyz/v1','Together AI')
+};
+
+// ---------- Key/model management ----------
+// Each entry in `keys` = one specific model from one provider+key: {id, provider, key, model, status, deleted}
+function renderKeys(){
+  const list = $('#keysList');
+  const live = keys.filter(k=>!k.deleted);
+  const deleted = keys.filter(k=>k.deleted);
+  let html = !live.length ? '<div class="empty">No models added yet — pick a provider above and paste a key.</div>' : live.map(k=>`
+    <div class="keyrow">
+      <div>
+        <div><b style="font-size:13px">${PROVIDERS[k.provider]?.label||k.provider}</b> <span class="badge ${k.status}">${k.status}</span></div>
+        <div style="color:var(--dim);font-size:11px" class="nums">${k.model}</div>
+      </div>
+      <div class="row" style="gap:4px;flex-wrap:wrap;justify-content:flex-end">
+        <button class="btn ghost small" data-act="test" data-id="${k.id}">Test</button>
+        <button class="btn ghost small" data-act="toggle" data-id="${k.id}">${k.status==='active'?'Off':'On'}</button>
+        <button class="btn ghost small" data-act="del" data-id="${k.id}">Del</button>
+      </div>
+    </div>`).join('');
+
+  if(deleted.length){
+    html += `<div style="margin-top:14px;padding-top:10px;border-top:1px dashed var(--line)">
+      <div style="color:var(--dim);font-size:12px;margin-bottom:6px">Deleted</div>
+      ${deleted.map(k=>`<div class="keyrow"><b style="font-size:13px;color:var(--dim)">${PROVIDERS[k.provider]?.label||k.provider} · ${k.model}</b><button class="btn ghost small" data-act="restore" data-id="${k.id}">Restore</button></div>`).join('')}
+    </div>`;
+  }
+  list.innerHTML = html;
+
+  list.querySelectorAll('button[data-act]').forEach(b=>{
+    b.onclick = () => {
+      const id = b.dataset.id, act = b.dataset.act;
+      const k = keys.find(x=>x.id===id);
+      if(act==='test') testKey(k);
+      if(act==='toggle'){ k.status = k.status==='active' ? 'inactive' : 'active'; save(LS.keys,keys); renderKeys(); }
+      if(act==='del'){ k.deleted = true; save(LS.keys,keys); renderKeys(); toast('Deleted — restore it below if needed'); }
+      if(act==='restore'){ k.deleted = false; save(LS.keys,keys); renderKeys(); toast('Restored'); }
+    };
+  });
+}
+
+$('#addKeyBtn').onclick = async () => {
+  const provider = $('#newKeyProvider').value;
+  const val = $('#newKeyVal').value.trim();
+  if(!val) return toast('Paste a key first');
+  const P = PROVIDERS[provider];
+  toast('Fetching models from '+P.label+'...');
+  try{
+    const r = await fetch(P.listUrl, {headers:P.authHeaders(val)});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const data = await r.json();
+    const models = P.listParse(data);
+    if(!models.length){ toast('No usable models found for this key'); return; }
+    models.forEach(m=>{
+      keys.push({id:crypto.randomUUID(), provider, key:val, model:m, status:'untested', deleted:false});
+    });
+    save(LS.keys,keys);
+    $('#newKeyVal').value='';
+    renderKeys();
+    toast(models.length+' models added from '+P.label);
+  }catch(e){ toast('Could not list models: '+e.message); }
+};
+
+async function testKey(k){
+  toast('Testing '+k.model+'...');
+  try{
+    const P = PROVIDERS[k.provider];
+    const req = P.chat(k.key, k.model, [{role:'user', parts:[{text:'Reply with the single word OK.'}]}]);
+    const r = await fetch(req.url, {method:'POST', headers:req.headers, body:req.body});
+    k.status = r.ok ? 'active' : 'failed';
+  }catch(e){ k.status = 'failed'; }
+  save(LS.keys,keys); renderKeys();
+  toast(k.model + (k.status==='active' ? ': works' : ': failed — check key/quota'));
+}
+
+function activeKeys(){ return keys.filter(k=>!k.deleted && k.status==='active'); }
+
+// ---------- AI call with provider+model fallback (multi-turn) ----------
+async function callAI(contents){
+  const list = activeKeys();
+  if(!list.length) throw new Error('No active model. Add a key above, test a model, then tap On.');
+  let lastErr;
+  for(const k of list){
+    const P = PROVIDERS[k.provider];
+    if(containsAudio(contents) && !P.supportsAudio){
+      lastErr = new Error(P.label+" models don't accept audio directly — turn on a Gemini model for voice entries, or type the note instead.");
+      continue;
+    }
+    try{
+      const req = P.chat(k.key, k.model, contents);
+      const r = await fetch(req.url, {method:'POST', headers:req.headers, body:req.body});
+      if(!r.ok){ k.status='failed'; save(LS.keys,keys); renderKeys(); lastErr=new Error('HTTP '+r.status); continue; }
+      const data = await r.json();
+      const text = P.parseReply(data);
+      if(!text) throw new Error('Empty response');
+      return {json: safeJSONParse(text), rawText: text};
+    }catch(e){ lastErr = e; }
+  }
+  throw lastErr || new Error('All active models failed');
+}
+
+const EXTRACT_PROMPT = `You are a trading journal extraction assistant for a forex/gold trader who speaks Amharic, English, or a mix of both. This is a multi-turn conversation: use everything said so far, not just the latest message.
+Return exactly this JSON structure, no markdown, no extra text:
+{"pair":null,"direction":null,"entry_price":null,"exit_price":null,"stop_loss":null,"take_profit":null,"reason":null,"outcome":null,"notes":null,"clarifications_needed":[]}
+Rules: never invent a number you weren't given; direction is "buy" or "sell"; outcome is "win","loss","breakeven", or "open"; keep "reason" close to the trader's own words. If something important is missing or unclear, put exactly ONE short, specific question as the only item in clarifications_needed and leave the related field null — ask one thing at a time. Once you have enough to log the trade, return clarifications_needed as an empty array.`;
+
+let activeConv = null;
+
+async function startEntryFlow(initialParts){
+  activeConv = { contents: [{role:'user', parts:[{text:EXTRACT_PROMPT}, ...initialParts]}] };
+  await advanceConv();
+}
+
+async function advanceConv(){
+  $('#recStatus').textContent = 'Thinking...';
+  try{
+    const {json, rawText} = await callAI(activeConv.contents);
+    activeConv.contents.push({role:'model', parts:[{text: rawText}]});
+    if(json.clarifications_needed && json.clarifications_needed.length){
+      $('#clarifyCard').style.display = 'block';
+      $('#clarifyQ').textContent = json.clarifications_needed[0];
+      $('#recStatus').textContent = 'Waiting for your answer...';
+    } else {
+      json.id = crypto.randomUUID();
+      json.timestamp = new Date().toISOString();
+      entries.unshift(json);
+      save(LS.entries, entries);
+      renderEntries();
+      $('#clarifyCard').style.display = 'none';
+      $('#recStatus').textContent = 'Saved.';
+      toast('Entry saved');
+      activeConv = null;
+    }
+  }catch(e){
+    $('#recStatus').textContent = 'Failed: '+e.message;
+    toast('Could not process: '+e.message);
+    activeConv = null;
+  }
+}
+
+$('#clarifyAnswerBtn').onclick = async () => {
+  const ans = $('#clarifyAnswer').value.trim();
+  if(!ans || !activeConv) return;
+  activeConv.contents.push({role:'user', parts:[{text: ans}]});
+  $('#clarifyAnswer').value = '';
+  await advanceConv();
+};
+
+// ---------- Offline queue ----------
+function renderQueue(){
+  $('#queueCard').style.display = queue.length ? 'block' : 'none';
+  $('#queueCount').textContent = queue.length + ' waiting';
+}
+async function processQueue(){
+  if(!navigator.onLine || !queue.length) return;
+  toast('Back online — processing '+queue.length+' queued note(s)');
+  const pending = [...queue]; queue = []; save(LS.queue,queue); renderQueue();
+  for(const item of pending){
+    try{ await startEntryFlow(item.parts); }
+    catch(e){ queue.push(item); }
+  }
+  save(LS.queue,queue); renderQueue();
+}
+window.addEventListener('online', processQueue);
+
+$('#submitText').onclick = async () => {
+  const txt = $('#textNote').value.trim();
+  if(!txt) return;
+  const parts = [{text:txt}];
+  if(!navigator.onLine){
+    queue.push({parts, ts:Date.now()}); save(LS.queue,queue); renderQueue();
+    toast('Offline — queued, will send when back online');
+  } else {
+    await startEntryFlow(parts);
+  }
+  $('#textNote').value='';
+};
+
+// ---------- Voice recording ----------
+let mediaRecorder, chunks=[];
+$('#micBtn').onclick = async () => {
+  if(mediaRecorder && mediaRecorder.state==='recording'){ mediaRecorder.stop(); return; }
+  try{
+    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    chunks = [];
+    mediaRecorder = new MediaRecorder(stream);
+    mediaRecorder.ondataavailable = e => chunks.push(e.data);
+    mediaRecorder.onstop = async () => {
+      $('#micBtn').classList.remove('rec');
+      stream.getTracks().forEach(t=>t.stop());
+      const blob = new Blob(chunks, {type:'audio/webm'});
+      const b64 = await new Promise(res=>{
+        const r = new FileReader();
+        r.onloadend = () => res(r.result.split(',')[1]);
+        r.readAsDataURL(blob);
+      });
+      const parts = [{inline_data:{mime_type:'audio/webm', data:b64}}];
+      if(!navigator.onLine){
+        queue.push({parts, ts:Date.now()}); save(LS.queue,queue); renderQueue();
+        $('#recStatus').textContent = 'Offline — queued for later';
+        toast('Offline — saved, will send when connection returns');
+      } else {
+        await startEntryFlow(parts);
+      }
+    };
+    mediaRecorder.start();
+    $('#micBtn').classList.add('rec');
+    $('#recStatus').textContent = 'Recording... tap to stop';
+  }catch(e){
+    toast('Mic access denied or unavailable: '+e.message);
+  }
+};
+
+// ---------- Render entries ----------
+function renderEntries(){
+  const list = $('#entriesList');
+  const live = entries.filter(e=>!e.deleted);
+  if(!live.length){ list.innerHTML = '<div class="empty">No entries yet. Record your first trade note above.</div>'; return; }
+  list.innerHTML = live.map(e=>{
+    const clar = (e.clarifications_needed||[]).length
+      ? `<div class="clarify">Needs clarification: ${e.clarifications_needed.join('; ')}</div>` : '';
+    return `<div class="entry">
+      <div class="entry-top">
+        <span class="dir ${e.direction||''}">${(e.direction||'—').toUpperCase()} ${e.pair||'?'}</span>
+        <span class="nums" style="color:var(--dim)">${e.outcome||'open'}</span>
+      </div>
+      <div class="entry-meta nums">${e.entry_price?('entry '+e.entry_price):''} ${e.exit_price?('→ exit '+e.exit_price):''} · ${new Date(e.timestamp).toLocaleString()}</div>
+      ${e.reason ? `<div class="entry-reason">${e.reason}</div>` : ''}
+      ${clar}
+    </div>`;
+  }).join('');
+}
+
+// ---------- Dashboard: computed (non-AI) stats ----------
+function computeStats(){
+  const live = entries.filter(e=>!e.deleted);
+  const closed = live.filter(e=>e.outcome==='win'||e.outcome==='loss'||e.outcome==='breakeven');
+  const wins = closed.filter(e=>e.outcome==='win');
+  const byPair={}, byTime={}, byDay={};
+  const timeBucket = h => h<6?'Night (0–6)':h<12?'Morning (6–12)':h<18?'Afternoon (12–18)':'Evening (18–24)';
+  const dayNames=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const bump = (obj,key,outcome) => { obj[key]=obj[key]||{w:0,l:0}; if(outcome==='win') obj[key].w++; else if(outcome==='loss') obj[key].l++; };
+  closed.forEach(e=>{
+    bump(byPair, e.pair||'unknown', e.outcome);
+    const d = new Date(e.timestamp);
+    bump(byTime, timeBucket(d.getHours()), e.outcome);
+    bump(byDay, dayNames[d.getDay()], e.outcome);
+  });
+  const chron = [...closed].reverse();
+  let longestWin=0, longestLoss=0, run=0, runType=null;
+  chron.forEach(e=>{
+    if(e.outcome===runType) run++; else { runType=e.outcome; run=1; }
+    if(runType==='win') longestWin=Math.max(longestWin,run);
+    if(runType==='loss') longestLoss=Math.max(longestLoss,run);
+  });
+  let currentStreak=0, currentType=chron.length?chron[chron.length-1].outcome:null;
+  for(let i=chron.length-1;i>=0;i--){ if(chron[i].outcome===currentType) currentStreak++; else break; }
+  return {live, closed, wins, byPair, byTime, byDay, longestWin, longestLoss, currentStreak, currentType};
+}
+
+function renderDashboard(){
+  const s = computeStats();
+  $('#statTotal').textContent = s.live.length;
+  $('#statWinRate').textContent = s.closed.length ? Math.round(s.wins.length/s.closed.length*100)+'%' : '—';
+  $('#statOpen').textContent = s.live.filter(e=>e.outcome==='open'||!e.outcome).length;
+
+  const rows = (obj,label) => {
+    const ks = Object.keys(obj);
+    if(!ks.length) return `<div class="empty">No ${label} data yet.</div>`;
+    return ks.map(k=>{ const {w,l}=obj[k]; const tot=w+l; return `<div class="row" style="justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line);font-size:13px"><span>${k}</span><span class="nums">${w}W / ${l}L · ${tot?Math.round(w/tot*100):0}%</span></div>`; }).join('');
+  };
+  $('#byPair').innerHTML = '<div style="color:var(--dim);font-size:12px;margin-bottom:4px">By pair</div>' + rows(s.byPair,'pair');
+  $('#byTime').innerHTML = '<div style="color:var(--dim);font-size:12px;margin-bottom:4px">By time of day</div>' + rows(s.byTime,'time');
+  $('#byDay').innerHTML = '<div style="color:var(--dim);font-size:12px;margin-bottom:4px">By day of week</div>' + rows(s.byDay,'day');
+  $('#streaks').textContent = s.closed.length ? `Current streak: ${s.currentStreak} ${s.currentType||''} · Longest win streak: ${s.longestWin} · Longest loss streak: ${s.longestLoss}` : '';
+
+  const cv = $('#chart'), ctx = cv.getContext('2d');
+  ctx.clearRect(0,0,cv.width,cv.height);
+  const pairs = Object.keys(s.byPair);
+  if(!pairs.length) return;
+  const bw = cv.width/pairs.length;
+  pairs.forEach((p,i)=>{
+    const {w,l}=s.byPair[p]; const tot=w+l||1; const h=120;
+    const wh=(w/tot)*h, lh=(l/tot)*h;
+    ctx.fillStyle='#5fa876'; ctx.fillRect(i*bw+10, h-wh+20, bw-20, wh);
+    ctx.fillStyle='#b4583f'; ctx.fillRect(i*bw+10, h-wh+20-lh, bw-20, lh);
+    ctx.fillStyle='#9b9377'; ctx.font='11px sans-serif'; ctx.textAlign='center';
+    ctx.fillText(p, i*bw+bw/2, h+36);
+  });
+}
+
+// ---------- Dashboard: AI pattern analysis ----------
+const ANALYSIS_PROMPT = `You are analyzing a forex/gold trader's journal to find patterns, not to give financial advice.
+You receive raw entries plus precomputed stats (by pair, time of day, day of week, streaks). Return JSON only, no markdown:
+{"notable_patterns":[],"common_mistakes":[],"suggestions":[]}
+Rules: base every claim only on the data given and cite numbers (e.g. "7 of 10 losses happened after 9pm"); never suggest specific future trade entries or exits, only behavioral/process patterns; if a relevant group has fewer than 5 trades, say the sample is too small instead of concluding anything.`;
+
+$('#runAnalysisBtn').onclick = async () => {
+  const s = computeStats();
+  if(s.closed.length < 3){ $('#aiAnalysisOut').innerHTML = '<div class="empty">Log a few more closed trades first for a meaningful analysis.</div>'; return; }
+  $('#aiAnalysisOut').innerHTML = '<div class="empty">Analyzing...</div>';
+  try{
+    const payload = { entries: s.live, by_pair: s.byPair, by_time_of_day: s.byTime, by_day_of_week: s.byDay, streaks: {longestWin:s.longestWin, longestLoss:s.longestLoss, current: s.currentStreak+' '+s.currentType} };
+    const {json} = await callAI([{role:'user', parts:[{text:ANALYSIS_PROMPT},{text:JSON.stringify(payload)}]}]);
+    const sec = (title,arr) => (arr&&arr.length) ? `<div style="margin-top:8px"><b style="font-size:12px;color:var(--gold)">${title}</b>${arr.map(x=>`<div style="font-size:13px;margin-top:4px">• ${x}</div>`).join('')}</div>` : '';
+    const out = sec('Notable patterns', json.notable_patterns) + sec('Common mistakes', json.common_mistakes) + sec('Suggestions', json.suggestions);
+    $('#aiAnalysisOut').innerHTML = out || '<div class="empty">No clear patterns yet — keep logging.</div>';
+  }catch(e){ $('#aiAnalysisOut').innerHTML = `<div class="empty">Failed: ${e.message}</div>`; }
+};
+
+// ---------- Dashboard: ask the AI ----------
+function renderChat(){
+  $('#chatHistory').innerHTML = chatLog.length ? chatLog.map(m=>`<div style="font-size:13px;margin:6px 0"><b style="color:${m.role==='user'?'var(--gold)':'var(--good)'}">${m.role==='user'?'You':'AI'}:</b> ${m.text}</div>`).join('') : '<div class="empty">Ask anything about your logged trades.</div>';
+}
+
+$('#askBtn').onclick = async () => {
+  const q = $('#askInput').value.trim();
+  if(!q) return;
+  chatLog.push({role:'user', text:q}); save(LS.chat, chatLog); renderChat();
+  $('#askInput').value = '';
+  const s = computeStats();
+  const payload = { question:q, entries:s.live, by_pair:s.byPair, by_time_of_day:s.byTime, by_day_of_week:s.byDay };
+  try{
+    const {json} = await callAI([{role:'user', parts:[
+      {text:'Answer the trader\'s question using only the JSON data given below. Be specific, cite the numbers you base the answer on, and say if there is not enough data. Return JSON only: {"answer":"..."}'},
+      {text: JSON.stringify(payload)}
+    ]}]);
+    chatLog.push({role:'ai', text: json.answer || 'No answer returned.'});
+  }catch(e){ chatLog.push({role:'ai', text:'Failed: '+e.message}); }
+  save(LS.chat, chatLog); renderChat();
+};
+
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+
+renderKeys(); renderEntries(); renderQueue(); renderChat();
+</script>
+</body>
+</html>

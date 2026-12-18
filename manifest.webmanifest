@@ -1,0 +1,15 @@
+{
+  "name": "Trade Journal",
+  "short_name": "TradeJournal",
+  "start_url": "./trading-journal.html",
+  "display": "standalone",
+  "background_color": "#13130f",
+  "theme_color": "#13130f",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%2313130f'/%3E%3Ccircle cx='50' cy='50' r='40' fill='%23c9a24a'/%3E%3Ctext x='50' y='65' font-size='46' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='%2313130f'%3ET%3C/text%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}
